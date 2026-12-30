@@ -1,0 +1,36 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'adab-library-source.zip'
+      - '.github/workflows/build-apk.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - name: Install Android SDK
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Unpack Android project
+        run: |
+          unzip -o adab-library-source.zip
+          test -f adab-android/app/build.gradle
+          cd adab-android
+      - name: Build debug APK
+        run: |
+          cd adab-android
+          gradle --no-daemon assembleDebug
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: adab-library-debug-apk
+          path: adab-android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
